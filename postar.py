@@ -296,11 +296,21 @@ def processar_privado(config: dict, estado: dict, postados: list[dict]) -> tuple
             responder(remetente, AJUDA)
             continue
 
+        # junta com a mensagem anterior incompleta (ex.: link numa mensagem, nome e preço na outra)
+        rascunho = estado.get("rascunho")
+        if rascunho and time.time() - rascunho["quando"] < 30 * 60:
+            texto = rascunho["texto"] + "\n" + texto
+            foto_anterior = rascunho.get("foto")
+        else:
+            foto_anterior = None
+        estado.pop("rascunho", None)
+
+        foto = msg["photo"][-1]["file_id"] if msg.get("photo") else foto_anterior
         oferta, erro = interpretar_oferta(texto)
         if not oferta:
-            responder(remetente, erro)
+            estado["rascunho"] = {"texto": texto, "quando": time.time(), "foto": foto}
+            responder(remetente, erro.split("\n\n")[0] + " Pode mandar o que falta numa nova mensagem que eu junto.")
             continue
-        foto = msg["photo"][-1]["file_id"] if msg.get("photo") else None
         try:
             publicar(config["canal"], texto_oferta(oferta), foto, oferta["link"])
         except RuntimeError as falha:
