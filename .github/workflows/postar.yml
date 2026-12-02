@@ -28,13 +28,15 @@ jobs:
       - name: Publicar no Telegram
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
+          SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
         run: python postar.py
 
       - name: Salvar o que foi publicado
         run: |
           git config user.name "littlerogger"
           git config user.email "133399417+littlerogger@users.noreply.github.com"
-          git add postados.json estado.json config.json 2>/dev/null || true
+          git add postados.json estado.json config.json data 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "Nada novo publicado."
           else

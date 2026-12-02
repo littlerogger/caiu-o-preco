@@ -27,6 +27,8 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
+import shopee
+
 RAIZ = Path(__file__).parent
 ARQ_FILA = RAIZ / "ofertas.yml"
 ARQ_POSTADOS = RAIZ / "postados.json"
@@ -40,6 +42,20 @@ CONFIG_PADRAO = {
     "dono": None,  # ID do Telegram de quem pode mandar ofertas pro bot (preenchido no primeiro /start)
     "fila_intervalo_horas": 2.5,  # tempo mínimo entre posts da fila ofertas.yml
     "fila_horario": [9, 22],  # a fila só publica entre essas horas
+    "shopee": {
+        "ativo": True,
+        "intervalo_horas": 2,  # tempo mínimo entre posts automáticos da Shopee
+        "horario": [9, 22],
+        "desconto_minimo": 30,
+        "vendas_minimas": 100,
+        "nota_minima": 4.5,
+        "dias_sem_repetir": 14,
+        "palavras": [
+            None, "fone bluetooth", "air fryer", "smartwatch", "carregador turbo", "garrafa térmica",
+            "organizador", "caixa de som bluetooth", "mouse gamer", "luminária led", "mochila",
+            "kit skincare", "panela", "tênis masculino", "tênis feminino", "power bank",
+        ],
+    },
     "steam_ativo": False,
     "steam_desconto_minimo": 40,
     "steam_dias_sem_repetir": 14,
@@ -330,6 +346,49 @@ def melhor_jogo_steam(config: dict, postados: list[dict]) -> dict | None:
     return candidatos[0] if candidatos else None
 
 
+def postar_shopee(config: dict, postados: list[dict], estado: dict) -> int:
+    regras = config["shopee"]
+    if not regras.get("ativo"):
+        return 0
+    if not shopee.ativa():
+        print("Shopee: aguardando as chaves SHOPEE_APP_ID e SHOPEE_SECRET.")
+        return 0
+    inicio, fim = regras["horario"]
+    if not (inicio <= agora().hour < fim):
+        return 0
+    da_shopee = [p["quando"] for p in postados if p["chave"].startswith("shopee:")]
+    if da_shopee and agora() - datetime.fromisoformat(max(da_shopee)) < timedelta(hours=regras["intervalo_horas"]):
+        return 0
+
+    palavras = regras["palavras"] or [None]
+    vez = estado.get("shopee_vez", 0)
+    estado["shopee_vez"] = vez + 1  # cada busca usa a próxima palavra da lista
+    palavra = palavras[vez % len(palavras)]
+    try:
+        o = shopee.garimpar(regras, postados, agora().date().isoformat(), palavra)
+    except RuntimeError as erro:
+        print(f"Shopee: {erro}")
+        return 0
+    if not o:
+        print("Shopee: nenhuma oferta passou nas regras desta vez; na próxima rodada tento outra palavra.")
+        return 0
+
+    nome = o["produto"] if len(o["produto"]) <= 90 else o["produto"][:87].rstrip() + "…"
+    extras = []
+    if o["nota"]:
+        extras.append(f"⭐ {o['nota']:.1f}".replace(".", ","))
+    if o["vendas"]:
+        extras.append(f"{o['vendas']:,} vendidos".replace(",", "."))
+    if o.get("menor_preco"):
+        extras.append("🔥 menor preço que já registramos")
+    oferta = {"produto": nome, "preco": o["preco"], "preco_antigo": o["preco_antigo"], "loja": "Shopee",
+              "link": o["link_afiliado"], "obs": " · ".join(extras)}
+    publicar(config["canal"], texto_oferta(oferta), o.get("imagem"), o["link_afiliado"])
+    postados.append({"chave": f"shopee:{o['item_id']}", "titulo": nome, "preco": o["preco"],
+                     "origem": "shopee", "quando": agora().isoformat(timespec="minutes")})
+    return 1
+
+
 def main() -> int:
     config = ler_config()
     estado = ler_json(ARQ_ESTADO, {"ultimo_update": 0})
@@ -344,6 +403,8 @@ def main() -> int:
                          "preco": float(oferta["preco"]), "origem": "fila",
                          "quando": agora().isoformat(timespec="minutes")})
         publicados += 1
+
+    publicados += postar_shopee(config, postados, estado)
 
     if config["steam_ativo"] and agora().hour in (10, 16, 20):
         jogo = melhor_jogo_steam(config, postados)

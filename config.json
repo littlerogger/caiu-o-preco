@@ -6,6 +6,36 @@
     9,
     22
   ],
+  "shopee": {
+    "ativo": true,
+    "intervalo_horas": 2,
+    "horario": [
+      9,
+      22
+    ],
+    "desconto_minimo": 30,
+    "vendas_minimas": 100,
+    "nota_minima": 4.5,
+    "dias_sem_repetir": 14,
+    "palavras": [
+      null,
+      "fone bluetooth",
+      "air fryer",
+      "smartwatch",
+      "carregador turbo",
+      "garrafa térmica",
+      "organizador",
+      "caixa de som bluetooth",
+      "mouse gamer",
+      "luminária led",
+      "mochila",
+      "kit skincare",
+      "panela",
+      "tênis masculino",
+      "tênis feminino",
+      "power bank"
+    ]
+  },
   "steam_ativo": false,
   "steam_desconto_minimo": 40,
   "steam_dias_sem_repetir": 14

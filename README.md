@@ -19,6 +19,12 @@ https://seu-link-de-afiliado
 Só o nome, o preço e o link são obrigatórios; a loja é descoberta pelo link. Se mandar uma foto com esse texto na
 legenda, ela vai junto. Em até 15 minutos o robô monta o post, publica no canal e te confirma no privado.
 
+**Automático, pela Shopee:** com as chaves da Shopee Affiliate Open API configuradas, o robô busca sozinho
+uma oferta a cada 2 horas (entre 9h e 22h), alternando palavras-chave. Só entra produto com pelo menos 30% de
+desconto, 100 vendas e nota 4,5, que não tenha sido postado nos últimos 14 dias. O link de afiliado é gerado pela
+própria API, e o histórico de preços fica em [`data/shopee_precos.json`](data) para marcar quando o preço é o
+menor já registrado. Regras e palavras-chave ficam em [`config.json`](config.json).
+
 **Pela fila:** adicione ofertas no [`ofertas.yml`](ofertas.yml). O robô publica uma a cada 2h30, entre 9h e 22h.
 
 ## Como funciona
@@ -31,8 +37,10 @@ legenda, ela vai junto. Em até 15 minutos o robô monta o post, publica no cana
 
 ## Configuração
 
-O token do bot fica no segredo `TELEGRAM_TOKEN` do repositório
-(**Settings → Secrets and variables → Actions**). Sem ele, o robô roda em modo teste e não envia nada.
+Segredos do repositório (**Settings → Secrets and variables → Actions**):
+
+- `TELEGRAM_TOKEN`: token do bot. Sem ele, o robô roda em modo teste e não envia nada.
+- `SHOPEE_APP_ID` e `SHOPEE_SECRET`: chaves da Open API do Shopee Afiliados. Sem elas, a busca automática fica parada.
 
 As demais opções estão em [`config.json`](config.json): canal, intervalo da fila e postagens da Steam
 (desligadas por padrão).
