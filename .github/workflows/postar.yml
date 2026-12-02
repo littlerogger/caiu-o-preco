@@ -2,7 +2,7 @@ name: Postar ofertas
 
 on:
   schedule:
-    - cron: "*/15 * * * *" # de 15 em 15 minutos: lê o privado do bot e publica
+    - cron: "7,22,37,52 * * * *" # de 15 em 15 minutos, fora do minuto cheio (horário de pico do GitHub)
   workflow_dispatch: # permite postar na hora pela aba Actions
 
 permissions:
