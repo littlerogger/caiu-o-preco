@@ -8,15 +8,24 @@
   ],
   "shopee": {
     "ativo": true,
+    "afiliado_id": "18360530066",
     "intervalo_horas": 2,
     "horario": [
       9,
       22
     ],
     "desconto_minimo": 30,
+    "desconto_maximo": 75,
+    "preco_min": 15,
+    "preco_max": 3000,
+    "nota_minima": 4.6,
+    "nota_loja_minima": 4.6,
+    "curtidas_minimas": 50,
     "vendas_minimas": 100,
-    "nota_minima": 4.5,
     "dias_sem_repetir": 14,
+    "categorias_excluidas": [
+      "Spare Parts and Accessories for Vehicles"
+    ],
     "palavras": [
       null,
       "fone bluetooth",

@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 import shopee
+import shopee_feed
 
 RAIZ = Path(__file__).parent
 ARQ_FILA = RAIZ / "ofertas.yml"
@@ -44,12 +45,19 @@ CONFIG_PADRAO = {
     "fila_horario": [9, 22],  # a fila só publica entre essas horas
     "shopee": {
         "ativo": True,
+        "afiliado_id": "18360530066",  # ID de afiliado (aparece como an_<ID> nos links da Shopee)
         "intervalo_horas": 2,  # tempo mínimo entre posts automáticos da Shopee
         "horario": [9, 22],
         "desconto_minimo": 30,
-        "vendas_minimas": 100,
-        "nota_minima": 4.5,
+        "desconto_maximo": 75,  # acima disso costuma ser "de/por" inflado
+        "preco_min": 15,
+        "preco_max": 3000,
+        "nota_minima": 4.6,
+        "nota_loja_minima": 4.6,
+        "curtidas_minimas": 50,  # feed: curtidas servem de termômetro de popularidade
+        "vendas_minimas": 100,  # Open API
         "dias_sem_repetir": 14,
+        "categorias_excluidas": ["Spare Parts and Accessories for Vehicles"],
         "palavras": [
             None, "fone bluetooth", "air fryer", "smartwatch", "carregador turbo", "garrafa térmica",
             "organizador", "caixa de som bluetooth", "mouse gamer", "luminária led", "mochila",
@@ -95,7 +103,11 @@ def salvar_json(arq: Path, dados) -> None:
 
 
 def ler_config() -> dict:
-    return {**CONFIG_PADRAO, **ler_json(ARQ_CONFIG, {})}
+    arquivo = ler_json(ARQ_CONFIG, {})
+    config = {**CONFIG_PADRAO, **arquivo}
+    # junta as regras da Shopee campo a campo, para opções novas valerem mesmo com config.json antigo
+    config["shopee"] = {**CONFIG_PADRAO["shopee"], **arquivo.get("shopee", {})}
+    return config
 
 
 def chave_oferta(oferta: dict) -> str:
@@ -180,7 +192,8 @@ def texto_oferta(o: dict) -> str:
     if o.get("cupom"):
         linhas.append(f"🎟️ Cupom: <code>{html.escape(str(o['cupom']))}</code>")
     if o.get("obs"):
-        linhas.append(f"✨ {html.escape(str(o['obs']))}")
+        obs = html.escape(str(o["obs"]))
+        linhas.append(obs if obs.startswith(("⭐", "🔥")) else f"✨ {obs}")
     linhas += [
         f"🏪 {html.escape(str(o['loja']))}",
         "",
@@ -347,11 +360,12 @@ def melhor_jogo_steam(config: dict, postados: list[dict]) -> dict | None:
 
 
 def postar_shopee(config: dict, postados: list[dict], estado: dict) -> int:
+    """Posta uma oferta automática da Shopee, pela Open API (se houver chaves) ou pelo feed de produtos."""
     regras = config["shopee"]
     if not regras.get("ativo"):
         return 0
-    if not shopee.ativa():
-        print("Shopee: aguardando as chaves SHOPEE_APP_ID e SHOPEE_SECRET.")
+    if not (shopee.ativa() or shopee_feed.ativo()):
+        print("Shopee: aguardando SHOPEE_FEED_URL (ou as chaves da Open API).")
         return 0
     inicio, fim = regras["horario"]
     if not (inicio <= agora().hour < fim):
@@ -360,32 +374,38 @@ def postar_shopee(config: dict, postados: list[dict], estado: dict) -> int:
     if da_shopee and agora() - datetime.fromisoformat(max(da_shopee)) < timedelta(hours=regras["intervalo_horas"]):
         return 0
 
-    palavras = regras["palavras"] or [None]
-    vez = estado.get("shopee_vez", 0)
-    estado["shopee_vez"] = vez + 1  # cada busca usa a próxima palavra da lista
-    palavra = palavras[vez % len(palavras)]
+    hoje = agora().date().isoformat()
     try:
-        o = shopee.garimpar(regras, postados, agora().date().isoformat(), palavra)
-    except RuntimeError as erro:
+        if shopee.ativa():
+            palavras = regras["palavras"] or [None]
+            vez = estado.get("shopee_vez", 0)
+            estado["shopee_vez"] = vez + 1  # cada busca usa a próxima palavra da lista
+            o = shopee.garimpar(regras, postados, hoje, palavras[vez % len(palavras)])
+            if o:
+                o["id"] = o["item_id"]
+        else:
+            o = shopee_feed.escolher(regras, postados, hoje)
+    except Exception as erro:  # falha da Shopee não pode derrubar o resto do robô
         print(f"Shopee: {erro}")
         return 0
     if not o:
-        print("Shopee: nenhuma oferta passou nas regras desta vez; na próxima rodada tento outra palavra.")
+        print("Shopee: nenhuma oferta nova passou nas regras agora.")
         return 0
 
     nome = o["produto"] if len(o["produto"]) <= 90 else o["produto"][:87].rstrip() + "…"
     extras = []
-    if o["nota"]:
+    if o.get("nota"):
         extras.append(f"⭐ {o['nota']:.1f}".replace(".", ","))
-    if o["vendas"]:
+    if o.get("vendas"):
         extras.append(f"{o['vendas']:,} vendidos".replace(",", "."))
     if o.get("menor_preco"):
         extras.append("🔥 menor preço que já registramos")
-    oferta = {"produto": nome, "preco": o["preco"], "preco_antigo": o["preco_antigo"], "loja": "Shopee",
+    oferta = {"produto": nome, "preco": o["preco"], "preco_antigo": o.get("preco_antigo"), "loja": "Shopee",
               "link": o["link_afiliado"], "obs": " · ".join(extras)}
     publicar(config["canal"], texto_oferta(oferta), o.get("imagem"), o["link_afiliado"])
-    postados.append({"chave": f"shopee:{o['item_id']}", "titulo": nome, "preco": o["preco"],
-                     "origem": "shopee", "quando": agora().isoformat(timespec="minutes")})
+    postados.append({"chave": f"shopee:{o['id']}", "titulo": nome, "preco": o["preco"],
+                     "categoria": o.get("categoria"), "origem": "shopee",
+                     "quando": agora().isoformat(timespec="minutes")})
     return 1
 
 

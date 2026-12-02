@@ -30,6 +30,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
           SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
+          SHOPEE_FEED_URL: ${{ secrets.SHOPEE_FEED_URL }}
         run: python postar.py
 
       - name: Salvar o que foi publicado
