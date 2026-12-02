@@ -71,13 +71,14 @@ CONFIG_PADRAO = {
 URL_PRECOS_STEAM = "https://raw.githubusercontent.com/littlerogger/garimpo-steam/main/data/precos.csv"
 
 AJUDA = (
-    "Mande a oferta assim (uma informação por linha):\n\n"
+    "Mande a oferta assim (uma informação por linha, em qualquer ordem):\n\n"
     "Fone JBL Tune 520BT\n"
     "199,90 de 349,90\n"
     "cupom CAIU10\n"
     "frete grátis\n"
     "https://seu-link-de-afiliado\n\n"
     "Só o nome, o preço e o link são obrigatórios. A loja é descoberta pelo link. "
+    "Do Mercado Livre, pode colar o texto do botão \"Copiar informação\" e acrescentar o nome e o preço. "
     "Se mandar uma foto com esse texto na legenda, ela vai junto no post."
 )
 
@@ -145,6 +146,14 @@ def interpretar_oferta(texto: str) -> tuple[dict | None, str]:
     for linha in linhas:
         url = re.search(r"https?://\S+", linha)
         baixa = linha.lower()
+        # texto do botão "Copiar informação" do Mercado Livre
+        if "cole este texto" in baixa:
+            codigo = re.search(r":\s*([A-Z0-9]{4,}-[A-Z0-9]{3,})", linha)
+            if codigo:
+                oferta["codigo_ml"] = codigo.group(1)
+            continue
+        if "ou acesse o link" in baixa:
+            continue
         if url and "link" not in oferta:
             oferta["link"] = url.group(0).rstrip(").,")
             continue
@@ -191,6 +200,8 @@ def texto_oferta(o: dict) -> str:
         linhas.append(f"Por <b>{brl(preco)}</b>")
     if o.get("cupom"):
         linhas.append(f"🎟️ Cupom: <code>{html.escape(str(o['cupom']))}</code>")
+    if o.get("codigo_ml"):
+        linhas.append(f"🔎 No app, busque: <code>{html.escape(str(o['codigo_ml']))}</code>")
     if o.get("obs"):
         obs = html.escape(str(o["obs"]))
         linhas.append(obs if obs.startswith(("⭐", "🔥")) else f"✨ {obs}")
