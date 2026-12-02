@@ -237,6 +237,8 @@ def processar_privado(config: dict, estado: dict, postados: list[dict]) -> tuple
         estado["ultimo_update"] = upd["update_id"]
         msg = upd.get("message") or {}
         chat = msg.get("chat", {})
+        tipo = next((k for k in upd if k != "update_id"), "?")
+        print(f"Atualização recebida: {tipo}, chat {chat.get('type', '-')}")  # sem conteúdo, o log é público
         if chat.get("type") != "private":
             continue
         remetente = chat["id"]
