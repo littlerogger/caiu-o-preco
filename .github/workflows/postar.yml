@@ -1,0 +1,49 @@
+name: Postar ofertas
+
+on:
+  schedule:
+    # horários de Brasília: 10h, 13h, 16h, 19h e 21h30 (o GitHub usa UTC, 3 horas a mais)
+    - cron: "4 13 * * *"
+    - cron: "4 16 * * *"
+    - cron: "4 19 * * *"
+    - cron: "4 22 * * *"
+    - cron: "34 0 * * *"
+  workflow_dispatch: # permite postar na hora pela aba Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: postar-ofertas
+  cancel-in-progress: false
+
+jobs:
+  postar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: pip install pyyaml
+
+      - name: Publicar no Telegram
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CANAL: "@caiuoprecohoje"
+        run: python postar.py
+
+      - name: Salvar o que foi publicado
+        run: |
+          git config user.name "littlerogger"
+          git config user.email "133399417+littlerogger@users.noreply.github.com"
+          git add postados.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Nada novo publicado."
+          else
+            git commit -m "Ofertas publicadas em $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
+            git push
+          fi

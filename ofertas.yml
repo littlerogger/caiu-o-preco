@@ -1,0 +1,27 @@
+# Fila de ofertas do canal Caiu o Preço 📉
+#
+# Para publicar uma oferta, copie o modelo abaixo, preencha e salve (dá pra editar direto no site do GitHub).
+# O robô publica uma oferta da fila a cada horário de postagem, na ordem em que aparecem aqui.
+# Ofertas já publicadas ficam registradas em postados.json e não são repetidas.
+#
+# Campos:
+#   produto      nome do produto (obrigatório)
+#   loja         Mercado Livre, Shopee, Amazon... (obrigatório)
+#   preco        preço atual, com ponto: 199.90 (obrigatório)
+#   preco_antigo preço de antes, para mostrar a queda (opcional)
+#   cupom        código do cupom (opcional)
+#   link         seu link de afiliado (obrigatório)
+#   imagem       link de uma imagem do produto (opcional; sem ela o post sai só com texto)
+#   obs          uma linha extra, tipo "Frete grátis" ou "Só hoje" (opcional)
+#
+# Modelo:
+# - produto: "Fone Bluetooth JBL Tune 520BT"
+#   loja: Mercado Livre
+#   preco: 199.90
+#   preco_antigo: 349.90
+#   cupom: ""
+#   link: "https://mercadolivre.com/sec/SEU-LINK"
+#   imagem: ""
+#   obs: "Frete grátis"
+
+ofertas: []
