@@ -1,33 +1,41 @@
 # 📉 Caiu o Preço
 
-Robô que publica ofertas e cupons no canal do Telegram **[Caiu o Preço](https://t.me/caiuoprecohoje)**.
+Robô que publica ofertas e cupons do **Mercado Livre, Shopee e Amazon** no canal do Telegram
+**[Caiu o Preço](https://t.me/caiuoprecohoje)**.
 
-Cinco vezes por dia (10h, 13h, 16h, 19h e 21h30, horário de Brasília) um robô no GitHub Actions:
+## Como publicar uma oferta
 
-1. publica a próxima oferta da fila manual ([`ofertas.yml`](ofertas.yml));
-2. publica um jogo da Steam que chegou ao **menor preço já registrado**, usando o histórico do projeto
-   [garimpo-steam](https://github.com/littlerogger/garimpo-steam);
-3. registra tudo em [`postados.json`](postados.json) para não repetir.
+**Pelo privado do bot (o jeito rápido):** mande para o [@CaiuOPrecoHojeBot](https://t.me/CaiuOPrecoHojeBot)
+uma mensagem assim:
 
-## Como adicionar uma oferta
+```
+Fone JBL Tune 520BT
+199,90 de 349,90
+cupom CAIU10
+frete grátis
+https://seu-link-de-afiliado
+```
 
-Abra o [`ofertas.yml`](ofertas.yml), clique no lápis para editar e adicione um item seguindo o modelo do topo do
-arquivo. Salve (*Commit changes*) e ela entra no próximo horário de postagem.
+Só o nome, o preço e o link são obrigatórios; a loja é descoberta pelo link. Se mandar uma foto com esse texto na
+legenda, ela vai junto. Em até 15 minutos o robô monta o post, publica no canal e te confirma no privado.
 
-Para publicar na hora, vá em **Actions → Postar ofertas → Run workflow**.
+**Pela fila:** adicione ofertas no [`ofertas.yml`](ofertas.yml). O robô publica uma a cada 2h30, entre 9h e 22h.
+
+## Como funciona
+
+- O workflow [`postar.yml`](.github/workflows/postar.yml) roda de 15 em 15 minutos no GitHub Actions.
+- [`postar.py`](postar.py) lê o privado do bot, interpreta a oferta, monta o post e publica no canal.
+- Só o dono do canal pode mandar ofertas: o primeiro `/start` enviado ao bot fica registrado em
+  [`config.json`](config.json).
+- Tudo o que foi publicado fica em [`postados.json`](postados.json), para nada sair repetido.
 
 ## Configuração
 
-O robô precisa do token do bot do Telegram, guardado como segredo do repositório:
-**Settings → Secrets and variables → Actions → New repository secret**, com o nome `TELEGRAM_TOKEN`.
+O token do bot fica no segredo `TELEGRAM_TOKEN` do repositório
+(**Settings → Secrets and variables → Actions**). Sem ele, o robô roda em modo teste e não envia nada.
 
-Sem o token, o robô roda em modo teste: mostra no log o que publicaria, mas não envia nada.
+As demais opções estão em [`config.json`](config.json): canal, intervalo da fila e postagens da Steam
+(desligadas por padrão).
 
-## Regras das ofertas da Steam
-
-- Pelo menos 40% de desconto.
-- Preço igual ou menor que o menor já registrado pelo garimpo-steam.
-- O mesmo jogo não é repetido em 14 dias, a não ser que o preço caia ainda mais.
-
-> Alguns links publicados no canal são de afiliado: quem compra por eles não paga nada a mais, e o canal recebe uma
+> Os links publicados no canal são de afiliado: quem compra por eles não paga nada a mais, e o canal recebe uma
 > pequena comissão.

@@ -1,0 +1,12 @@
+{
+  "canal": "@caiuoprecohoje",
+  "dono": null,
+  "fila_intervalo_horas": 2.5,
+  "fila_horario": [
+    9,
+    22
+  ],
+  "steam_ativo": false,
+  "steam_desconto_minimo": 40,
+  "steam_dias_sem_repetir": 14
+}
