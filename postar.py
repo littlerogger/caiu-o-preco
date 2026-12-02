@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
+import mercadolivre
 import shopee
 import shopee_feed
 
@@ -77,7 +78,8 @@ AJUDA = (
     "cupom CAIU10\n"
     "frete grátis\n"
     "https://seu-link-de-afiliado\n\n"
-    "Só o nome, o preço e o link são obrigatórios. A loja é descoberta pelo link. "
+    "Do Mercado Livre basta o link meli.la: nome, preço e foto são lidos da página. "
+    "Nas outras lojas, nome, preço e link são obrigatórios; a loja é descoberta pelo link. "
     "Do Mercado Livre, pode colar o texto do botão \"Copiar informação\" e acrescentar o nome e o preço. "
     "Se mandar uma foto com esse texto na legenda, ela vai junto no post."
 )
@@ -154,8 +156,8 @@ def interpretar_oferta(texto: str) -> tuple[dict | None, str]:
             continue
         if "ou acesse o link" in baixa:
             continue
-        if url and "link" not in oferta:
-            oferta["link"] = url.group(0).rstrip(").,")
+        if url:
+            oferta.setdefault("link", url.group(0).rstrip(").,"))
             continue
         if baixa.startswith("cupom"):
             oferta["cupom"] = linha.split(maxsplit=1)[1].strip(" :") if " " in linha else ""
@@ -178,6 +180,15 @@ def interpretar_oferta(texto: str) -> tuple[dict | None, str]:
             oferta["obs"] = " · ".join(sobras[1:])
     if oferta.get("link"):
         oferta["loja"] = loja_pelo_link(oferta["link"]) or "Loja"
+        if oferta["loja"] == "Mercado Livre" and not (oferta.get("produto") and oferta.get("preco")):
+            try:
+                da_pagina = mercadolivre.completar(oferta["link"])
+            except Exception as erro:
+                print(f"Mercado Livre: não consegui ler o link ({type(erro).__name__}).")
+                da_pagina = {}
+            for campo in ("produto", "preco", "preco_antigo"):
+                if not oferta.get(campo) and da_pagina.get(campo):
+                    oferta[campo] = da_pagina[campo]
 
     faltando = [nome for campo, nome in (("produto", "nome do produto"), ("preco", "preço"), ("link", "link"))
                 if not oferta.get(campo)]
@@ -273,7 +284,15 @@ def processar_privado(config: dict, estado: dict, postados: list[dict]) -> tuple
     resp = telegram("getUpdates", {"offset": estado.get("ultimo_update", 0) + 1, "timeout": 0,
                                    "allowed_updates": ["message"]})
     publicados, config_mudou = 0, False
-    for upd in resp.get("result", []):
+    atualizacoes = resp.get("result", [])
+    rascunho = estado.get("rascunho")
+    if rascunho and not atualizacoes and config["dono"]:
+        # tenta de novo uma oferta incompleta que ficou guardada (ex.: só o link)
+        estado.pop("rascunho")
+        atualizacoes = [{"update_id": estado.get("ultimo_update", 0), "message": {
+            "chat": {"id": config["dono"], "type": "private"}, "text": rascunho["texto"],
+            **({"photo": [{"file_id": rascunho["foto"]}]} if rascunho.get("foto") else {})}}]
+    for upd in atualizacoes:
         estado["ultimo_update"] = upd["update_id"]
         msg = upd.get("message") or {}
         chat = msg.get("chat", {})

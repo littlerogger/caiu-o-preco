@@ -16,7 +16,8 @@ frete grátis
 https://seu-link-de-afiliado
 ```
 
-Só o nome, o preço e o link são obrigatórios; a loja é descoberta pelo link. Do Mercado Livre, dá pra colar o
+Do Mercado Livre basta mandar o link `meli.la`: o robô lê nome, preço e foto da página. Nas outras lojas, nome,
+preço e link são obrigatórios; a loja é descoberta pelo link. Também dá pra colar o
 texto do botão **Copiar informação** e só acrescentar o nome e o preço. Se mandar uma foto com esse texto na
 legenda, ela vai junto. Em até 15 minutos o robô monta o post, publica no canal e te confirma no privado.
 
